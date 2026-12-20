@@ -1,0 +1,71 @@
+---
+import Base from '../../layouts/Base.astro';
+import { site } from '../../site.config.mjs';
+import { url, postDate } from '../../lib/helpers.mjs';
+
+// Each post page beside this one, 6 to a list page: /blog/, then /blog/page/2/ and on
+export function getStaticPaths() {
+  const POSTS_PER_PAGE = 6;
+  // A post file is named by its slug, as its route is, so only the folder and the extension come off
+  const posts = Object.entries(import.meta.glob('./[a-z0-9]*.astro', { eager: true }))
+    .map(([file, module]) => ({ ...module.post, url: `/blog/${file.slice(2, -'.astro'.length)}/` }))
+    .sort((a, b) => b.date.localeCompare(a.date));
+  const count = Math.max(1, Math.ceil(posts.length / POSTS_PER_PAGE));
+  const listUrl = (number) => (number === 1 ? '/blog/' : `/blog/page/${number}/`);
+  return Array.from({ length: count }, (item, index) => index + 1).map((number) => ({
+    params: { page: number > 1 ? `page/${number}` : undefined },
+    props: { posts: posts.slice((number - 1) * POSTS_PER_PAGE, number * POSTS_PER_PAGE), prev: number > 1 ? listUrl(number - 1) : null, next: number < count ? listUrl(number + 1) : null },
+  }));
+}
+
+const { posts, prev, next } = Astro.props;
+---
+<Base title={"The journal: notes from Anther Flower Studio"} description={"Notes from the cutting room at Anther in Kensington, Philadelphia: the Monday farm run, flower care, foam-free mechanics, weddings in a frost, and what is coming into season."}>
+<main id="main">
+    <section class="pagehead wrap" aria-labelledby="page-title">
+      <div class="runhead"><span>Anther Weekly, No. 39</span><span>The journal</span><span>p. 26</span></div>
+      <div class="pagehead__grid">
+        <div>
+          <p class="kicker">The journal</p>
+          <h1 id="page-title">Notes from the <em>cutting room.</em></h1>
+        </div>
+        <p class="lede">The longer reads behind the market report: the Monday farm run, how to keep a stem alive, what we use instead of foam, and what the weather is doing to next month's flowers.</p>
+      </div>
+    </section>
+
+    <section class="section section--flush" aria-labelledby="posts-title">
+      <div class="wrap">
+        <h2 class="visually-hidden" id="posts-title">Latest posts</h2>
+        <div class="posts">
+          {posts.map((post) => <Fragment>
+            <article class="post-card">
+              <figure class="post-card__photo"><img src={url('/assets/' + post.cover)} alt={post.alt} width="400" height="500" loading="lazy"></figure>
+              <p class="post-card__meta"><span class="post-card__dept">From the cutting room</span><span>{postDate(post.date)}</span></p>
+              <h3 class="post-card__title"><a href={url(post.url)}>{post.title}</a></h3>
+              <p class="post-card__excerpt">{post.description}</p>
+            </article>
+          </Fragment>)}
+        </div>
+
+        <nav class="pagination" aria-label="Blog pages">
+          {(prev) && <Fragment><a class="pagination__edge" href={url(prev)}><span aria-hidden="true">&larr;</span> Newer notes</a></Fragment>}
+          {(next) && <Fragment><a class="pagination__edge pagination__edge--older" href={url(next)}>Older notes <span aria-hidden="true">&rarr;</span></a></Fragment>}
+        </nav>
+      </div>
+    </section>
+
+    <section class="section band-delph cta" aria-labelledby="cta-title">
+      <div class="wrap cta__in">
+        <div>
+          <h2 id="cta-title">The flowers in these notes <em>arrive Wednesday.</em></h2>
+          <p>Subscribe by Sunday night and the week's market report comes with your first box.</p>
+          <div class="btn-row">
+            <a class="btn btn--pollen" href={url('/pricing/')}>Start a subscription <span class="arrow" aria-hidden="true">&rarr;</span></a>
+            <a class="btn btn--ghost-light" href={url('/contact/')}>Write to the studio</a>
+          </div>
+        </div>
+        <img class="cta__art" src={url('/assets/img/dahlia.svg')} alt="" width="220" height="330">
+      </div>
+    </section>
+  </main>
+</Base>
